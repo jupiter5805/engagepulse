@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-set -e
+set -eo pipefail
 
 manifest=outputs/oulad.sha256
+hashes=$(bash scripts/fingerprint_data.sh)
 
 if [[ -f "$manifest" ]]; then
-    shasum -a 256 -c --strict "$manifest"
+    if ! printf '%s\n' "$hashes" | diff -u "$manifest" -; then
+        echo "OULAD checksums do not match the saved baseline" >&2
+        exit 1
+    fi
 else
     mkdir -p outputs
-    hashes=$(bash scripts/fingerprint_data.sh)
     printf '%s\n' "$hashes" > "$manifest"
     echo "Saved baseline to $manifest"
 fi
